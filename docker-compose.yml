@@ -23,6 +23,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-intervue}:${POSTGRES_PASSWORD:-intervue_secret}@db:5432/${POSTGRES_DB:-intervue_ai}
       SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}

@@ -60,6 +60,7 @@ class Interview(Base):
     problem_title: Mapped[str | None] = mapped_column(String(255))
     problem_description: Mapped[str | None] = mapped_column(Text)
     starter_code: Mapped[str | None] = mapped_column(Text)
+    test_cases: Mapped[list | None] = mapped_column(JSON, default=list)
     language: Mapped[str] = mapped_column(String(50), default="python")
     hire_score: Mapped[float | None] = mapped_column(Float)
     started_at: Mapped[datetime | None] = mapped_column(DateTime)

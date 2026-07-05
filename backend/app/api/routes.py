@@ -223,7 +223,7 @@ async def analyze_code(data: CodeAnalysisRequest):
 @router.post("/ai/execute", response_model=CodeExecutionResponse)
 async def execute_code(data: CodeExecutionRequest):
     executor = ExecutionService()
-    result = await executor.execute(data.code, data.language, data.stdin)
+    result = await executor.execute(data.code, data.language, data.stdin, data.test_cases)
     return CodeExecutionResponse(**result)
 
 

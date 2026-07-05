@@ -89,16 +89,27 @@ PROBLEMS = {
         "title": "Two Sum",
         "description": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.",
         "starter_code": 'def two_sum(nums: list[int], target: int) -> list[int]:\n    """Return indices of two numbers that add up to target."""\n    # Your code here\n    pass\n',
+        "test_cases": [
+            {"input": "2, 7, 11, 15\n9", "expected": "[0, 1]"},
+            {"input": "3, 2, 4\n6", "expected": "[1, 2]"},
+            {"input": "3, 3\n6", "expected": "[0, 1]"}
+        ],
     },
     "medium": {
         "title": "LRU Cache",
         "description": "Design a data structure that follows the constraints of a Least Recently Used (LRU) cache.\n\nImplement the LRUCache class with get(key) and put(key, value) methods.",
         "starter_code": 'class LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n\n    def get(self, key: int) -> int:\n        pass\n\n    def put(self, key: int, value: int) -> None:\n        pass\n',
+        "test_cases": [
+            {"input": "put 1 1\nput 2 2\nget 1\nput 3 3\nget 2\nput 4 4\nget 1\nget 3\nget 4", "expected": "1\n-1\n-1\n3\n4"}
+        ],
     },
     "hard": {
         "title": "Design Twitter",
         "description": "Design a simplified version of Twitter where users can post tweets, follow/unfollow other users, and see the 10 most recent tweets in their news feed.",
         "starter_code": 'class Twitter:\n    def __init__(self):\n        pass\n\n    def post_tweet(self, user_id: int, tweet_text: str) -> None:\n        pass\n\n    def get_news_feed(self, user_id: int) -> list[str]:\n        pass\n\n    def follow(self, follower_id: int, followee_id: int) -> None:\n        pass\n\n    def unfollow(self, follower_id: int, followee_id: int) -> None:\n        pass\n',
+        "test_cases": [
+            {"input": "post 1 hello\nfeed 1\nfollow 1 2\npost 2 world\nfeed 1\nunfollow 1 2\nfeed 1", "expected": "['hello']\n['world', 'hello']\n['hello']"}
+        ],
     },
 }
 
@@ -135,6 +146,7 @@ class InterviewService:
             problem_title=problem["title"],
             problem_description=problem["description"],
             starter_code=problem["starter_code"],
+            test_cases=problem.get("test_cases", []),
             status=InterviewStatus.SCHEDULED,
         )
         self.db.add(interview)

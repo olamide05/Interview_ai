@@ -76,7 +76,7 @@ export const api = {
         "/ai/analyze-code",
         { method: "POST", body: JSON.stringify(data) }
       ),
-    execute: (data: { code: string; language?: string; stdin?: string }) =>
+    execute: (data: { code: string; language?: string; stdin?: string; test_cases?: Array<{ input: string; expected: string }> }) =>
       request<CodeExecutionResult>("/ai/execute", {
         method: "POST",
         body: JSON.stringify(data),
@@ -115,6 +115,7 @@ export interface Interview {
   problem_title: string | null;
   problem_description: string | null;
   starter_code: string | null;
+  test_cases: Array<{ input: string; expected: string }> | null;
   language: string;
   hire_score: number | null;
   started_at: string | null;
@@ -195,6 +196,12 @@ export interface CodeExecutionResult {
   command: string;
   status: string;
   provider_error?: string | null;
+  test_results?: Array<{
+    passed: boolean;
+    input: string;
+    expected: string;
+    actual: string;
+  }> | null;
 }
 
 export interface DashboardStats {

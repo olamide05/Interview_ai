@@ -72,6 +72,7 @@ class InterviewResponse(BaseModel):
     problem_title: str | None
     problem_description: str | None
     starter_code: str | None
+    test_cases: list[dict] | None = None
     language: str
     hire_score: float | None
     started_at: datetime | None
@@ -156,6 +157,7 @@ class CodeExecutionRequest(BaseModel):
     code: str
     language: str = "python"
     stdin: str = ""
+    test_cases: list[dict] | None = None
 
 
 class CodeExecutionResponse(BaseModel):
@@ -167,6 +169,7 @@ class CodeExecutionResponse(BaseModel):
     provider: str
     command: str
     status: str
+    test_results: list[dict] | None = None
     provider_error: str | None = None
 
 

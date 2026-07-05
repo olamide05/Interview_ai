@@ -586,6 +586,7 @@ function InterviewContent() {
       result = await api.ai.execute({
         code,
         language: interview?.language || "python",
+        test_cases: interview?.test_cases || undefined,
       });
       setExecutionResult(result);
       addThought(
@@ -915,6 +916,7 @@ function InterviewContent() {
               running={executionRunning}
               collapsed={terminalCollapsed}
               onToggle={() => setTerminalCollapsed((value) => !value)}
+              testCases={interview?.test_cases || null}
             />
           </div>
         </div>

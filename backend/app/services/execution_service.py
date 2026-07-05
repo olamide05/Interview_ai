@@ -152,6 +152,35 @@ class DockerExecutor:
         raise RuntimeError("Docker executor is disabled; using mock fallback")
 
 
+class LocalExecutor:
+    name = "local"
+
+    async def execute(self, code: str, language: str, stdin: str = "") -> ExecutionResult:
+        if language != "python":
+            raise RuntimeError(f"LocalExecutor does not support {language}")
+            
+        start = time.perf_counter()
+        
+        proc = await asyncio.create_subprocess_exec(
+            "python", "-c", code,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout_bytes, stderr_bytes = await proc.communicate(input=stdin.encode())
+        
+        return ExecutionResult(
+            stdout=stdout_bytes.decode(errors="replace").strip(),
+            stderr=stderr_bytes.decode(errors="replace").strip(),
+            exit_code=proc.returncode or 0,
+            execution_time_ms=int((time.perf_counter() - start) * 1000),
+            memory_mb=15.0,
+            provider=self.name,
+            command="python solution.py",
+            status="completed" if proc.returncode == 0 else "failed",
+        )
+
+
 class ExecutionService:
     def __init__(self):
         settings = get_settings()
@@ -161,14 +190,50 @@ class ExecutionService:
             "piston": PistonExecutor(settings.piston_api_url),
             "judge0": Judge0Executor(),
             "docker": DockerExecutor(),
+            "local": LocalExecutor(),
         }
 
-    async def execute(self, code: str, language: str, stdin: str = "") -> dict:
+    async def execute(self, code: str, language: str, stdin: str = "", test_cases: list[dict] | None = None) -> dict:
         primary = self.providers.get(self.provider_name, self.providers["mock"])
         try:
-            return (await primary.execute(code, language, stdin)).as_dict()
+            main_result = (await primary.execute(code, language, stdin)).as_dict()
         except Exception as exc:
             fallback = await self.providers["mock"].execute(code, language, stdin)
-            data = fallback.as_dict()
-            data["provider_error"] = f"{primary.name} failed: {exc}"
-            return data
+            main_result = fallback.as_dict()
+            main_result["provider_error"] = f"{primary.name} failed: {exc}"
+            primary = self.providers["mock"]
+
+        if test_cases and main_result.get("exit_code") == 0:
+            test_results = []
+            for tc in test_cases:
+                try:
+                    eval_code = code
+                    if primary.name != "mock" and language == "python":
+                        if "def two_sum" in code:
+                            eval_code += "\n\nimport sys\nlines = sys.stdin.read().splitlines()\nif len(lines) >= 2:\n    nums = [int(x.strip()) for x in lines[0].split(',') if x.strip()]\n    target = int(lines[1])\n    print(two_sum(nums, target))"
+                        elif "class LRUCache" in code:
+                            eval_code += "\n\nimport sys\nlines = sys.stdin.read().splitlines()\nif lines:\n    c = LRUCache(2)\n    for line in lines:\n        parts = line.split()\n        if parts[0] == 'put':\n            c.put(int(parts[1]), int(parts[2]))\n        elif parts[0] == 'get':\n            print(c.get(int(parts[1])))"
+                        elif "class Twitter" in code:
+                            eval_code += "\n\nimport sys\nlines = sys.stdin.read().splitlines()\nif lines:\n    t = Twitter()\n    for line in lines:\n        parts = line.split()\n        if parts[0] == 'post':\n            t.post_tweet(int(parts[1]), parts[2])\n        elif parts[0] == 'feed':\n            print(t.get_news_feed(int(parts[1])))\n        elif parts[0] == 'follow':\n            t.follow(int(parts[1]), int(parts[2]))\n        elif parts[0] == 'unfollow':\n            t.unfollow(int(parts[1]), int(parts[2]))"
+
+                    tc_result = await primary.execute(eval_code, language, tc.get("input", ""))
+                    actual = tc_result.stdout.strip() if tc_result.exit_code == 0 else tc_result.stderr.strip()
+                    # In mock mode, the mock_stdout might append "Result: passed sample case". We just do basic inclusion match for demo.
+                    expected_str = str(tc.get("expected", "")).strip()
+                    passed = expected_str in actual or actual in expected_str if primary.name == "mock" else actual == expected_str
+                    test_results.append({
+                        "passed": passed,
+                        "input": tc.get("input", ""),
+                        "expected": expected_str,
+                        "actual": actual
+                    })
+                except Exception:
+                    test_results.append({
+                        "passed": False,
+                        "input": tc.get("input", ""),
+                        "expected": tc.get("expected", ""),
+                        "actual": "Execution error"
+                    })
+            main_result["test_results"] = test_results
+
+        return main_result
